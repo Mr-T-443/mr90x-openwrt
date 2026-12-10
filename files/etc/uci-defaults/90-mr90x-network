@@ -1,0 +1,168 @@
+#!/bin/sh
+set -eu
+
+marker=/etc/mr90x-profile-v1
+[ ! -f "$marker" ] || exit 0
+# Leave an existing configuration intact on a first migration.
+[ "$(uci -q get system.@system[0].hostname)" = OpenWrt ] || exit 0
+case "$(uci -q get network.lan.ipaddr)" in
+	192.168.1.1|192.168.1.1/24) ;;
+	*) exit 0 ;;
+esac
+
+configure_network() {
+	local name="$1" subnet="$2" hint="$3"
+	uci batch <<UCI
+set network.br_$name=device
+set network.br_$name.name=br-$name
+set network.br_$name.type=bridge
+set network.br_$name.bridge_empty=1
+set network.$name=interface
+set network.$name.proto=static
+set network.$name.device=br-$name
+set network.$name.ipaddr=192.168.$subnet.1/24
+set network.$name.ip6assign=64
+set network.$name.ip6hint=$hint
+set dhcp.$name=dhcp
+set dhcp.$name.interface=$name
+set dhcp.$name.start=100
+set dhcp.$name.limit=150
+set dhcp.$name.leasetime=12h
+set dhcp.$name.ra=server
+set dhcp.$name.dhcpv6=server
+set dhcp.$name.ra_slaac=1
+UCI
+}
+
+configure_zone() {
+	local name="$1"
+	uci batch <<UCI
+set firewall.zone_$name=zone
+set firewall.zone_$name.name=$name
+add_list firewall.zone_$name.network=$name
+set firewall.zone_$name.input=REJECT
+set firewall.zone_$name.output=ACCEPT
+set firewall.zone_$name.forward=REJECT
+set firewall.fwd_${name}_wan=forwarding
+set firewall.fwd_${name}_wan.src=$name
+set firewall.fwd_${name}_wan.dest=wan
+set firewall.reject_${name}_upstream=rule
+set firewall.reject_${name}_upstream.name=Reject-$name-upstream-LAN
+set firewall.reject_${name}_upstream.src=$name
+set firewall.reject_${name}_upstream.dest=wan
+set firewall.reject_${name}_upstream.proto=all
+add_list firewall.reject_${name}_upstream.dest_ip=192.168.1.0/24
+set firewall.reject_${name}_upstream.family=ipv4
+set firewall.reject_${name}_ula=rule
+set firewall.reject_${name}_ula.name=Reject-$name-upstream-ULA
+set firewall.reject_${name}_ula.src=$name
+set firewall.reject_${name}_ula.dest=wan
+set firewall.reject_${name}_ula.family=ipv6
+set firewall.reject_${name}_ula.proto=all
+set firewall.reject_${name}_ula.dest_ip=fc00::/7
+set firewall.reject_${name}_ula.target=REJECT
+set firewall.reject_${name}_upstream.target=REJECT
+set firewall.${name}_dns=rule
+set firewall.${name}_dns.name=Allow-$name-DNS
+set firewall.${name}_dns.src=$name
+set firewall.${name}_dns.proto='tcp udp'
+set firewall.${name}_dns.dest_port=53
+set firewall.${name}_dns.target=ACCEPT
+set firewall.${name}_dhcp4=rule
+set firewall.${name}_dhcp4.name=Allow-$name-DHCPv4
+set firewall.${name}_dhcp4.src=$name
+set firewall.${name}_dhcp4.family=ipv4
+set firewall.${name}_dhcp4.proto=udp
+set firewall.${name}_dhcp4.dest_port=67
+set firewall.${name}_dhcp4.target=ACCEPT
+set firewall.${name}_dhcp6=rule
+set firewall.${name}_dhcp6.name=Allow-$name-DHCPv6
+set firewall.${name}_dhcp6.src=$name
+set firewall.${name}_dhcp6.family=ipv6
+set firewall.${name}_dhcp6.proto=udp
+set firewall.${name}_dhcp6.dest_port=547
+set firewall.${name}_dhcp6.target=ACCEPT
+set firewall.${name}_mdns=rule
+set firewall.${name}_mdns.name=Allow-$name-link-local-mDNS
+set firewall.${name}_mdns.src=$name
+set firewall.${name}_mdns.proto=udp
+set firewall.${name}_mdns.dest_port=5353
+add_list firewall.${name}_mdns.dest_ip=224.0.0.251
+add_list firewall.${name}_mdns.dest_ip=ff02::fb
+set firewall.${name}_mdns.target=ACCEPT
+set firewall.${name}_icmp6=rule
+set firewall.${name}_icmp6.name=Allow-$name-ICMPv6
+set firewall.${name}_icmp6.src=$name
+set firewall.${name}_icmp6.family=ipv6
+set firewall.${name}_icmp6.proto=icmp
+add_list firewall.${name}_icmp6.icmp_type=router-solicitation
+add_list firewall.${name}_icmp6.icmp_type=neighbour-solicitation
+add_list firewall.${name}_icmp6.icmp_type=neighbour-advertisement
+add_list firewall.${name}_icmp6.icmp_type=packet-too-big
+add_list firewall.${name}_icmp6.icmp_type=destination-unreachable
+add_list firewall.${name}_icmp6.icmp_type=time-exceeded
+add_list firewall.${name}_icmp6.icmp_type=bad-header
+add_list firewall.${name}_icmp6.icmp_type=unknown-header-type
+set firewall.${name}_icmp6.target=ACCEPT
+UCI
+}
+
+uci batch <<'UCI'
+set network.lan.ipaddr=192.168.10.1/24
+set network.lan.ip6assign=64
+set network.lan.ip6hint=0
+set network.wan.proto=dhcp
+set network.wan.device=eth1
+set network.wan6.proto=dhcpv6
+set network.wan6.device=eth1
+set dhcp.lan.ra=server
+set dhcp.lan.dhcpv6=server
+set dhcp.lan.ra_slaac=1
+set dhcp.@dnsmasq[0].noresolv=1
+set dhcp.@dnsmasq[0].add_local_fqdn=2
+set system.@system[0].hostname=mr90x
+set dropbear.@dropbear[0].PasswordAuth=off
+add_list dhcp.@dnsmasq[0].server=192.168.1.1
+set dhcp.upstream_ntp=domain
+set dhcp.upstream_ntp.name=bpir3.local
+set dhcp.upstream_ntp.ip=192.168.1.1
+set firewall.@defaults[0].flow_offloading=0
+set firewall.@defaults[0].flow_offloading_hw=0
+set firewall.wan_admin=rule
+set firewall.wan_admin.name=Allow-upstream-admin-workstation
+set firewall.wan_admin.src=wan
+set firewall.wan_admin.src_ip=192.168.1.147
+set firewall.wan_admin.family=ipv4
+set firewall.wan_admin.proto=tcp
+set firewall.wan_admin.dest_port='22 80'
+set firewall.wan_admin.target=ACCEPT
+set firewall.wan_admin.enabled=0
+set firewall.mr90x_upstream=include
+set firewall.mr90x_upstream.type=script
+set firewall.mr90x_upstream.path=/usr/libexec/mr90x-upstream-ipv6
+set firewall.mr90x_upstream.fw4_compatible=1
+set firewall.iot_mqtt=rule
+set firewall.iot_mqtt.name=Allow-IoT-MQTT
+set firewall.iot_mqtt.src=iot
+set firewall.iot_mqtt.proto=tcp
+set firewall.iot_mqtt.dest_port='1883 9001'
+set firewall.iot_mqtt.target=ACCEPT
+add_list umdns.@umdns[0].network=home
+add_list umdns.@umdns[0].network=iot
+add_list umdns.@umdns[0].network=guest
+UCI
+
+configure_network home 11 1
+configure_network iot 12 2
+configure_network guest 13 3
+configure_zone home
+configure_zone iot
+configure_zone guest
+
+/usr/libexec/mr90x-wireless
+/usr/libexec/mr90x-vpn-firewall
+/usr/libexec/mr90x-maintenance
+for config in network dhcp firewall wireless umdns system dropbear; do
+	uci commit "$config"
+done
+touch "$marker"

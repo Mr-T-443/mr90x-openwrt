@@ -1,0 +1,7 @@
+case "$INTERFACE:$ACTION" in
+	wan6:ifup|wan6:ifupdate|wan6:ifdown)
+		if nft list set inet fw4 mr90x_upstream_ipv6 >/dev/null 2>&1; then
+			/usr/libexec/mr90x-upstream-ipv6
+		fi
+		;;
+esac

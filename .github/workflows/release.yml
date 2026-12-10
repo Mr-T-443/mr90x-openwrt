@@ -1,0 +1,115 @@
+name: Release MR90X OpenWrt firmware
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable upstream tag. Leave blank for the newest stable release.
+        type: string
+        default: ''
+      force_rebuild:
+        description: Rebuild an existing release
+        type: boolean
+        default: false
+      dry_run:
+        description: Detect the tag without building
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mr90x-stable-release
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.release.outputs.target_tag }}
+      build: ${{ steps.release.outputs.should_build }}
+      exists: ${{ steps.release.outputs.release_exists }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check for a new stable release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_TAG: ${{ inputs.tag }}
+          FORCE_REBUILD: ${{ inputs.force_rebuild }}
+        run: |
+          args=(--repo "$GITHUB_REPOSITORY" --github-output "$GITHUB_OUTPUT")
+          if [[ -n $REQUESTED_TAG ]]; then args+=(--tag "$REQUESTED_TAG"); fi
+          if [[ $FORCE_REBUILD == true ]]; then args+=(--force); fi
+          scripts/check-openwrt-release.sh "${args[@]}"
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    needs: detect
+    if: needs.detect.outputs.build == 'true' && inputs.dry_run != true
+    env:
+      TARGET_TAG: ${{ needs.detect.outputs.tag }}
+      CCACHE_MAXSIZE: 2G
+    steps:
+      - uses: actions/checkout@v6
+      - name: Prepare build host
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential clang flex bison gawk \
+            gettext libncurses-dev libssl-dev libelf-dev python3-setuptools swig rsync zlib1g-dev \
+            ccache u-boot-tools device-tree-compiler squashfs-tools zstd time xsltproc gperf
+          df -h /
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ${{ runner.temp }}/mr90x-dl
+            ${{ runner.temp }}/mr90x-ccache
+          key: mr90x-openwrt-${{ needs.detect.outputs.tag }}-${{ github.sha }}
+          restore-keys: |
+            mr90x-openwrt-${{ needs.detect.outputs.tag }}-
+            mr90x-openwrt-
+      - name: Test build scripts
+        run: make test
+      - name: Compile and audit firmware
+        env:
+          OUTPUT_DIR: ${{ runner.temp }}/release
+          BUILD_PARENT: ${{ runner.temp }}/openwrt
+          DL_DIR: ${{ runner.temp }}/mr90x-dl
+          CCACHE_DIR: ${{ runner.temp }}/mr90x-ccache
+        run: make release TAG="$TARGET_TAG"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: mr90x-release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+
+  publish:
+    runs-on: ubuntu-24.04
+    needs: [detect, build]
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET_TAG: ${{ needs.detect.outputs.tag }}
+      RELEASE_EXISTS: ${{ needs.detect.outputs.exists }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: mr90x-release
+          path: release
+      - name: Verify and publish release
+        working-directory: release
+        run: |
+          sha256sum -c SHA256SUMS
+          if [[ $RELEASE_EXISTS == true ]]; then
+            gh release upload "$TARGET_TAG" --repo "$GITHUB_REPOSITORY" --clobber ./*
+          else
+            gh release create "$TARGET_TAG" --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "MR90X UBI OpenWrt $TARGET_TAG" \
+              --notes "From-source firmware for the MR90X v1 (UBI). Verify SHA256SUMS before flashing." ./*
+          fi

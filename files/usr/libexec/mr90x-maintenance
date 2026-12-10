@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+
+uci batch <<'UCI'
+set system.@system[0].zonename=Asia/Kolkata
+set system.@system[0].timezone=IST-5:30
+set system.ntp=timeserver
+set system.ntp.enabled=1
+set system.ntp.enable_server=0
+UCI
+uci -q delete system.ntp.server || true
+for server in bpir3.local time.google.com time.cloudflare.com; do
+	uci add_list "system.ntp.server=$server"
+done
+mkdir -p /etc/crontabs
+touch /etc/crontabs/root
+schedule=$(mktemp /etc/crontabs/mr90x.XXXXXX)
+trap 'rm -f "$schedule"' EXIT
+sed '/# mr90x-managed$/d' /etc/crontabs/root > "$schedule"
+{
+	echo '5 * * * * /etc/init.d/sysntpd restart # mr90x-managed'
+	echo '0 6 * * * /sbin/reboot # mr90x-managed'
+} >> "$schedule"
+chmod 600 "$schedule"
+mv "$schedule" /etc/crontabs/root

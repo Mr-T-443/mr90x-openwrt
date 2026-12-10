@@ -1,0 +1,10 @@
+set mr90x_upstream_ipv6 {
+	type ipv6_addr
+	flags interval
+	auto-merge
+}
+
+chain mr90x_upstream_guard {
+	type filter hook forward priority filter - 5; policy accept;
+	iifname { "br-home", "br-iot", "br-guest" } oifname "eth1" ip6 daddr @mr90x_upstream_ipv6 reject
+}

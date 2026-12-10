@@ -1,0 +1,48 @@
+#!/bin/sh
+set -eu
+
+uci batch <<'UCI'
+set firewall.zone_vpn_admin=zone
+set firewall.zone_vpn_admin.name=vpn_admin
+add_list firewall.zone_vpn_admin.network=wg0
+set firewall.zone_vpn_admin.input=ACCEPT
+set firewall.zone_vpn_admin.output=ACCEPT
+set firewall.zone_vpn_admin.forward=ACCEPT
+set firewall.zone_gameguard=zone
+set firewall.zone_gameguard.name=gameguard
+add_list firewall.zone_gameguard.network=wg1
+set firewall.zone_gameguard.input=REJECT
+set firewall.zone_gameguard.output=ACCEPT
+set firewall.zone_gameguard.forward=REJECT
+set firewall.fwd_gameguard_peers=forwarding
+set firewall.fwd_gameguard_peers.src=gameguard
+set firewall.fwd_gameguard_peers.dest=gameguard
+set firewall.gameguard_dns=rule
+set firewall.gameguard_dns.name=Allow-GameGuard-DNS
+set firewall.gameguard_dns.src=gameguard
+set firewall.gameguard_dns.proto='tcp udp'
+set firewall.gameguard_dns.dest_port=53
+set firewall.gameguard_dns.target=ACCEPT
+set firewall.gameguard_mibox=rule
+set firewall.gameguard_mibox.name=Allow-GameGuard-to-MiBox
+set firewall.gameguard_mibox.src=gameguard
+set firewall.gameguard_mibox.dest=wan
+set firewall.gameguard_mibox.family=ipv4
+set firewall.gameguard_mibox.dest_ip=192.168.1.168
+set firewall.gameguard_mibox.proto='tcp udp'
+set firewall.gameguard_mibox.target=ACCEPT
+UCI
+
+for zone in lan home iot guest wan; do
+	uci set "firewall.fwd_vpn_admin_$zone=forwarding"
+	uci set "firewall.fwd_vpn_admin_$zone.src=vpn_admin"
+	uci set "firewall.fwd_vpn_admin_$zone.dest=$zone"
+done
+for port in 51820 51821; do
+	uci set "firewall.wg_$port=rule"
+	uci set "firewall.wg_$port.name=Allow-WireGuard-$port"
+	uci set "firewall.wg_$port.src=wan"
+	uci set "firewall.wg_$port.proto=udp"
+	uci set "firewall.wg_$port.dest_port=$port"
+	uci set "firewall.wg_$port.target=ACCEPT"
+done
