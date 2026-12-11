@@ -7,4 +7,5 @@ for script in files/etc/uci-defaults/* files/usr/libexec/* files/etc/init.d/* fi
 	sh -n "$script"
 done
 python3 -m unittest discover -s tests
+bash tests/check-upstream.sh
 cmp config/shaping files/etc/mr90x-shaping

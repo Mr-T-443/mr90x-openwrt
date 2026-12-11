@@ -118,6 +118,7 @@ set network.wan6.device=eth1
 set dhcp.lan.ra=server
 set dhcp.lan.dhcpv6=server
 set dhcp.lan.ra_slaac=1
+add_list dhcp.lan.interface_name=mr90x.lan
 set dhcp.@dnsmasq[0].noresolv=1
 set dhcp.@dnsmasq[0].add_local_fqdn=2
 set system.@system[0].hostname=mr90x
