@@ -28,3 +28,9 @@ After provisioning, the BPI-R3 LAN can reach the router and devices behind it. C
 All wired ports and Wi-Fi profiles share `192.168.10.0/24`. DHCPv4 leases span `192.168.10.2–192.168.10.254` for one day. Four Wi-Fi profiles retain independent download/upload limits of 24/8, 24/8, 8.192/8.192 and 8/1 Mbps. The remaining profiles and wired ports are unrestricted. IPv6 uses RA, DHCPv6 and NDP relay from the upstream router, allowing publicly addressed clients on the same upstream prefix. IPv4 routing preserves downstream client addresses when they reach the BPI-R3. MQTT uses ports 1883 and 9001. Local DNS sends outside lookups to the upstream router.
 
 The BusyBox NTP client uses the upstream router, Google, and Cloudflare. Cron restarts it hourly at minute 5 for a fresh poll. The router reboots daily at 06:00 Asia/Kolkata.
+
+## SSID speed limits page
+
+Open `/speed-limits.html` and enter the management key. Each configured access point has its own download and upload settings in kbps. Choose **Unlimited** to remove both caps for that access point. Changes take effect within five seconds.
+
+To enable the page on a fresh router, generate a private 64-character lowercase hex key and install its SHA-256 digest in `/etc/mr90x-speed.sha256` with mode `600`. Compute the digest from the key text without a trailing newline. The editable limits and the key digest are retained by sysupgrade.

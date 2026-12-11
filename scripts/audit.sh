@@ -39,12 +39,12 @@ while IFS= read -r package; do
 	grep -Eq "^${pattern}[[:space:]]" "${manifest[0]}" || { echo "Missing package $package" >&2; exit 1; }
 done < "$repo/config/packages"
 
-for file in etc/uci-defaults/90-mr90x-network etc/mr90x-shaping usr/libexec/mr90x-wireless usr/libexec/mr90x-shaper usr/libexec/mr90x-maintenance etc/mosquitto/mosquitto.conf; do
+for file in etc/uci-defaults/90-mr90x-network etc/mr90x-shaping usr/libexec/mr90x-wireless usr/libexec/mr90x-shaper usr/libexec/mr90x-maintenance etc/mosquitto/mosquitto.conf www/speed-limits.html www/cgi-bin/mr90x-speed; do
 	unsquashfs -cat "$scratch/rootfs" "$file" | cmp -- "$repo/files/$file" -
 done
 
 if [[ $mode == public ]]; then
-	if grep -Eq 'squashfs-root/(etc/(mosquitto/passwd|dropbear/authorized_keys|wireguard/)|etc/uci-defaults/98-mr90x-private)' "$scratch/root.list"; then
+	if grep -Eq 'squashfs-root/(etc/(mosquitto/passwd|dropbear/authorized_keys|wireguard/|mr90x-speed\.sha256)|etc/uci-defaults/98-mr90x-private)' "$scratch/root.list"; then
 		echo 'Private material found in public image' >&2
 		exit 1
 	fi

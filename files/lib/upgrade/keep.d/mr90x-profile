@@ -2,3 +2,4 @@
 /etc/mosquitto/passwd
 /etc/dropbear/authorized_keys
 /etc/mr90x-shaping
+/etc/mr90x-speed.sha256

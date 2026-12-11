@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MR90X Speed Limits</title>
+<style>
+:root{color-scheme:light;font:16px system-ui,sans-serif;color:#182422;background:#f3f6f5}
+*{box-sizing:border-box}body{margin:0}main{max-width:850px;margin:0 auto;padding:clamp(1rem,5vw,3.5rem) 1rem}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+h1{font-size:clamp(1.8rem,4vw,2.6rem);margin:0 0 1.2rem;letter-spacing:-.045em}
+a{color:#13634e}section{background:white;border:1px solid #d9e4df;border-radius:12px;padding:1rem}
+form{display:flex;gap:.6rem;align-items:end;flex-wrap:wrap}label{display:grid;gap:.35rem;font-weight:600}
+input,button{font:inherit;border:1px solid #aebeb8;border-radius:6px;padding:.55rem .65rem;min-height:2.5rem}
+input{width:100%;color:inherit;background:white}input[type=number]{width:8em}
+button{background:#17634e;border-color:#17634e;color:white;cursor:pointer}button.secondary{background:white;color:#17634e}
+button:disabled{opacity:.55;cursor:default}input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #53a78e;outline-offset:2px}
+#status{min-height:1.4em;margin:.85rem 0;color:#52645e}#status.error{color:#9d2b2b}
+#profiles{display:grid;gap:.55rem}.profile{display:grid;grid-template-columns:minmax(145px,1fr) repeat(2,minmax(7rem,auto)) auto;gap:.65rem;align-items:end;border-top:1px solid #d9e4df;padding:.8rem 0}
+.profile b{display:block;overflow-wrap:anywhere}.profile small{color:#52645e}.actions{display:flex;gap:.4rem}
+@media(max-width:650px){.profile{grid-template-columns:1fr 1fr}.profile .name,.actions{grid-column:1/-1}.profile input{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>SSID speed limits</h1><a href="/">Back to LuCI</a></header>
+<section aria-label="Manage Wi-Fi speed limits">
+<form id="unlock">
+<label>Management key <input id="key" type="password" required autocomplete="off" spellcheck="false"></label>
+<button type="submit">Load limits</button>
+</form>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="profiles"></div>
+</section>
+</main>
+<script>
+'use strict';
+
+const api = '/cgi-bin/mr90x-speed';
+const keyInput = document.getElementById('key');
+const status = document.getElementById('status');
+const profiles = document.getElementById('profiles');
+let accessKey = '';
+
+function make(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+
+function report(message, error = false) {
+  status.textContent = message;
+  status.className = error ? 'error' : '';
+}
+
+async function request(update) {
+  const headers = { Authorization: 'Bearer ' + accessKey };
+  const options = { headers, cache: 'no-store' };
+  if (update) {
+    headers['Content-Type'] = 'application/json';
+    options.method = 'POST';
+    options.body = JSON.stringify(update);
+  }
+  const response = await fetch(api, options);
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Router request failed.');
+  return result.profiles;
+}
+
+function rateField(title, value) {
+  const label = make('label', title);
+  const input = make('input');
+  input.type = 'number';
+  input.min = '1';
+  input.max = '1000000';
+  input.step = '1';
+  input.required = true;
+  input.placeholder = 'Unlimited';
+  input.value = value ?? '';
+  label.append(input);
+  return { label, input };
+}
+
+function profileRow(profile) {
+  const row = make('form', '', 'profile');
+  const name = make('div', '', 'name');
+  name.append(make('b', profile.ssid || profile.id),
+              make('small', (profile.band === '2g' ? '2.4 GHz' : '5 GHz') +
+                (profile.active ? ' · Active' : ' · Offline')));
+  const download = rateField('Download (kbps)', profile.download);
+  const upload = rateField('Upload (kbps)', profile.upload);
+  const actions = make('div', '', 'actions');
+  const save = make('button', 'Save');
+  const remove = make('button', 'Unlimited', 'secondary');
+  remove.type = 'button';
+  remove.disabled = profile.download === null;
+  actions.append(save, remove);
+  row.append(name, download.label, upload.label, actions);
+
+  async function update(downloadRate, uploadRate) {
+    save.disabled = remove.disabled = true;
+    try {
+      render(await request({ id: profile.id, download: downloadRate, upload: uploadRate }));
+      report('Saved. Live limits update within five seconds.');
+    } catch (error) {
+      report(error.message, true);
+    } finally {
+      save.disabled = false;
+      remove.disabled = profile.download === null;
+    }
+  }
+
+  row.addEventListener('submit', event => {
+    event.preventDefault();
+    update(download.input.valueAsNumber, upload.input.valueAsNumber);
+  });
+  remove.addEventListener('click', () => update(null, null));
+  return row;
+}
+
+function render(rows) {
+  profiles.replaceChildren(...rows.map(profileRow));
+  if (!rows.length) report('No Wi-Fi profiles are available.');
+}
+
+document.getElementById('unlock').addEventListener('submit', async event => {
+  event.preventDefault();
+  profiles.replaceChildren();
+  accessKey = keyInput.value.trim();
+  try {
+    const rows = await request();
+    report('');
+    render(rows);
+    keyInput.value = '';
+  } catch (error) {
+    accessKey = '';
+    report(error.message, true);
+  }
+});
+</script>
+</body>
+</html>
