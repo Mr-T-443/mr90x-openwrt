@@ -75,6 +75,7 @@ set firewall.mr90x_upstream=include
 set firewall.mr90x_upstream.type=script
 set firewall.mr90x_upstream.path=/usr/libexec/mr90x-upstream-ipv6
 set firewall.mr90x_upstream.fw4_compatible=1
+add_list umdns.@umdns[0].network=wan
 UCI
 
 /usr/libexec/mr90x-wireless
