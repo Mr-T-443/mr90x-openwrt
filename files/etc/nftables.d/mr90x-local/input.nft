@@ -1,0 +1,1 @@
+ip6 saddr @mr90x_upstream_ipv6 counter accept comment "Allow-upstream-IPv6-LAN-to-router"

@@ -47,7 +47,7 @@ def command(key, value, verb="set"):
 
 def wireless_batch(sections):
     for old, new in APS.items():
-        kind, fields = sections[old]
+        kind, fields = sections[old if old in sections else new]
         options = {key: value for _, key, value in fields}
         if kind != "wifi-iface" or options.get("mode") != "ap" or not options.get("key"):
             raise ValueError("Expected a configured WPA access point")
@@ -102,9 +102,12 @@ def make_script(wireless, vpn, auth, mqtt):
         "commit network\n" + wireless +
         "commit wireless\nset firewall.wan_admin.enabled=1\ncommit firewall\n"
         "MR90X_UCI\n"
+        "for rule in upstream_lan_v4 local6_input local6_forward; do\n"
+        "\tif uci -q get \"firewall.$rule\" >/dev/null; then uci set \"firewall.$rule.enabled=1\"; fi\n"
+        "done\nuci commit firewall\n"
         "if [ \"${1:-}\" = --apply ]; then\n"
         "\t/etc/init.d/firewall reload\n\t/etc/init.d/mosquitto restart\n"
-        "\t/etc/init.d/dropbear reload\n\tifup wg0\n\tifup wg1\n\twifi reload\nfi\n"
+        "\t/etc/init.d/dropbear reload\n\tifup wg0\n\tifup wg1\n\twifi down\n\twifi up\nfi\n"
     )
 
 

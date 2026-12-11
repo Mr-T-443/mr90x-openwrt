@@ -2,12 +2,12 @@
 set -eu
 
 configure_ap() {
-	local id="$1" radio="$2" network="$3"
+	local id="$1" radio="$2"
 	uci batch <<UCI
 set wireless.$id=wifi-iface
 set wireless.$id.device=$radio
 set wireless.$id.mode=ap
-set wireless.$id.network=$network
+set wireless.$id.network=lan
 set wireless.$id.disabled=1
 set wireless.$id.encryption=psk2+ccmp
 set wireless.$id.wmm=1
@@ -32,17 +32,16 @@ for section in $(uci show wireless | sed -n 's/^wireless\.\([^.=]*\)=wifi-iface$
 	uci delete "wireless.$section"
 done
 
-configure_ap ap_iot radio0 iot
-configure_ap ap_nonet radio0 home
-configure_ap ap_home radio0 home
-configure_ap ap_private radio0 lan
-configure_ap ap_server radio0 lan
-configure_ap ap_guest radio0 guest
-configure_ap ap_private_5 radio1 lan
-configure_ap ap_server_5 radio1 lan
-uci set wireless.ap_guest.isolate=1
+configure_ap ap_iot radio0
+configure_ap ap_nonet radio0
+configure_ap ap_home radio0
+configure_ap ap_private radio0
+configure_ap ap_server radio0
+configure_ap ap_guest radio0
+configure_ap ap_private_5 radio1
+configure_ap ap_server_5 radio1
 
-configure_ap ap_setup radio0 lan
+configure_ap ap_setup radio0
 uci batch <<'UCI'
 set wireless.radio0.disabled=0
 set wireless.ap_setup.disabled=0

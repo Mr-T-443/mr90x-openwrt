@@ -33,7 +33,7 @@ set firewall.gameguard_mibox.proto='tcp udp'
 set firewall.gameguard_mibox.target=ACCEPT
 UCI
 
-for zone in lan home iot guest wan; do
+for zone in lan wan; do
 	uci set "firewall.fwd_vpn_admin_$zone=forwarding"
 	uci set "firewall.fwd_vpn_admin_$zone.src=vpn_admin"
 	uci set "firewall.fwd_vpn_admin_$zone.dest=$zone"
