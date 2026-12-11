@@ -3,73 +3,291 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MR90X Speed Limits</title>
+<title>SSID Speed Limits · MR90X</title>
 <style>
-:root{color-scheme:light;font:16px system-ui,sans-serif;color:#182422;background:#f3f6f5}
-*{box-sizing:border-box}body{margin:0}main{max-width:850px;margin:0 auto;padding:clamp(1rem,5vw,3.5rem) 1rem}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-h1{font-size:clamp(1.8rem,4vw,2.6rem);margin:0 0 1.2rem;letter-spacing:-.045em}
-a{color:#13634e}section{background:white;border:1px solid #d9e4df;border-radius:12px;padding:1rem}
-form{display:flex;gap:.6rem;align-items:end;flex-wrap:wrap}label{display:grid;gap:.35rem;font-weight:600}
-input,button{font:inherit;border:1px solid #aebeb8;border-radius:6px;padding:.55rem .65rem;min-height:2.5rem}
-input{width:100%;color:inherit;background:white}input[type=number]{width:8em}
-button{background:#17634e;border-color:#17634e;color:white;cursor:pointer}button.secondary{background:white;color:#17634e}
-button:disabled{opacity:.55;cursor:default}input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #53a78e;outline-offset:2px}
-#status{min-height:1.4em;margin:.85rem 0;color:#52645e}#status.error{color:#9d2b2b}
-#profiles{display:grid;gap:.55rem}.profile{display:grid;grid-template-columns:minmax(145px,1fr) repeat(2,minmax(7rem,auto)) auto;gap:.65rem;align-items:end;border-top:1px solid #d9e4df;padding:.8rem 0}
-.profile b{display:block;overflow-wrap:anywhere}.profile small{color:#52645e}.actions{display:flex;gap:.4rem}
-@media(max-width:650px){.profile{grid-template-columns:1fr 1fr}.profile .name,.actions{grid-column:1/-1}.profile input{width:100%}}
+  :root {
+    color-scheme: light;
+    font: 15px/1.5 system-ui, sans-serif;
+    color: #1f2c3d;
+    background: #f3f5f8;
+    --accent: #205a9e;
+    --accent-light: #ecf4ff;
+    --border: #dce3eb;
+    --muted: #55667c;
+    --surface: #fff;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  h1, h2, p { margin: 0; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid #367ac9; outline-offset: 3px; }
+
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.85rem clamp(1rem, 3vw, 2rem);
+    color: #fff;
+    background: #192b41;
+  }
+  .topbar a { color: inherit; }
+  .router { font-size: 1.125rem; font-weight: 700; }
+  .topbar .luci-link { color: #d5e3f6; font-size: 0.875rem; }
+
+  .layout { display: grid; grid-template-columns: 13rem minmax(0, 1fr); min-height: calc(100vh - 3.5rem); }
+  .navigation { padding: 1.6rem 0.8rem; background: var(--surface); border-right: 1px solid var(--border); }
+  .navigation a {
+    display: block;
+    padding: 0.6rem 0.85rem;
+    border-radius: 5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .navigation a:hover, .navigation a[aria-current="page"] {
+    color: var(--accent);
+    background: var(--accent-light);
+    text-decoration: none;
+  }
+
+  main {
+    width: 100%;
+    max-width: 80rem;
+    padding: clamp(1.25rem, 3vw, 2.5rem);
+  }
+  .heading { margin-bottom: 1.4rem; }
+  h1 { font-size: clamp(1.65rem, 4vw, 2rem); line-height: 1.2; letter-spacing: -0.025em; }
+  h2 { font-size: 1.05rem; }
+  .heading p, .muted { color: var(--muted); }
+  .heading p { margin-top: 0.45rem; }
+
+  .panel {
+    min-width: 0;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.95rem 1.15rem;
+  }
+  #access { max-width: 36rem; }
+  #unlock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.65rem;
+    padding: 0.9rem 1.15rem 1.15rem;
+    border-top: 1px solid var(--border);
+  }
+  #unlock label { display: grid; flex: 1 1 13rem; gap: 0.3rem; font-weight: 600; }
+
+  input, button {
+    min-height: 2.4rem;
+    padding: 0.4rem 0.65rem;
+    color: inherit;
+    font: inherit;
+    background: var(--surface);
+    border: 1px solid #a9b7c8;
+    border-radius: 5px;
+  }
+  input { width: 100%; }
+  input::placeholder { color: var(--muted); }
+  button {
+    cursor: pointer;
+    color: #fff;
+    font-weight: 600;
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  button:hover:not(:disabled) { background: #194a85; }
+  button.secondary { color: var(--accent); background: var(--surface); border-color: #a9b7c8; }
+  button.secondary:hover:not(:disabled) { background: var(--accent-light); }
+  button:disabled { cursor: default; opacity: 0.55; }
+
+  #status:not(:empty) {
+    position: sticky;
+    bottom: 0.75rem;
+    z-index: 1;
+    margin-top: 1rem;
+    padding: 0.65rem 0.85rem;
+    color: #234f83;
+    background: var(--accent-light);
+    border: 1px solid #c3daf6;
+    border-radius: 5px;
+  }
+  #status.error { color: #8d2225; background: #fff3f3; border-color: #efc5c5; }
+  #empty { padding: 1rem 1.15rem; border-top: 1px solid var(--border); }
+  fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 0.75rem clamp(0.5rem, 1.3vw, 1.15rem); text-align: left; border-top: 1px solid var(--border); }
+  thead th { color: #41546d; font-size: 0.875rem; background: #f7f9fc; }
+  th[scope="row"] { overflow-wrap: anywhere; }
+  .band { display: block; color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+  .state { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--muted); font-size: 0.875rem; }
+  .state::before { content: ""; width: 0.45rem; height: 0.45rem; background: #7c899b; border-radius: 50%; }
+  .state.active { color: #225e43; }
+  .state.active::before { background: #2e805d; }
+  .rate input { min-width: 6rem; max-width: 10rem; font-variant-numeric: tabular-nums; }
+  .rate-label { display: none; }
+  .actions form { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+  @media (max-width: 58rem) {
+    .layout { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .navigation { display: flex; flex-wrap: wrap; gap: 0.15rem; padding: 0.5rem 0.65rem; border: 0; border-bottom: 1px solid var(--border); }
+    .navigation a { padding: 0.45rem 0.65rem; }
+  }
+  @media (max-width: 39rem) {
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    tbody { display: block; }
+    tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; padding: 1rem; border-top: 1px solid var(--border); }
+    tbody th, tbody td { padding: 0; border: 0; }
+    .status-cell { justify-self: end; }
+    .rate-label { display: block; margin-bottom: 0.25rem; color: var(--muted); font-size: 0.875rem; }
+    .rate input { min-width: 0; max-width: none; }
+    .actions { grid-column: 1 / -1; }
+  }
 </style>
 </head>
 <body>
-<main>
-<header><h1>SSID speed limits</h1><a href="/">Back to LuCI</a></header>
-<section aria-label="Manage Wi-Fi speed limits">
-<form id="unlock">
-<label>Management key <input id="key" type="password" required autocomplete="off" spellcheck="false"></label>
-<button type="submit">Load limits</button>
-</form>
-<p id="status" role="status" aria-live="polite"></p>
-<div id="profiles"></div>
-</section>
-</main>
+<header class="topbar">
+  <a class="router" href="/">MR90X</a>
+  <a class="luci-link" href="/">Open LuCI</a>
+</header>
+<div class="layout">
+  <nav class="navigation" aria-label="Router administration">
+    <a href="/cgi-bin/luci/admin/status/overview">Overview</a>
+    <a href="/cgi-bin/luci/admin/network/wireless">Wireless</a>
+    <a href="/speed-limits.html" aria-current="page">Speed Limits</a>
+  </nav>
+  <main>
+    <div class="heading">
+      <h1>SSID Speed Limits</h1>
+      <p>Set the download and upload caps for each Wi-Fi access point.</p>
+    </div>
+    <section id="access" class="panel" aria-labelledby="access-title">
+      <div class="panel-heading"><h2 id="access-title">Unlock settings</h2></div>
+      <form id="unlock">
+        <label for="key">Management key
+          <input id="key" type="password" required autocomplete="off" spellcheck="false">
+        </label>
+        <button type="submit" id="unlock-button">Unlock</button>
+      </form>
+    </section>
+    <section id="limits" class="panel" aria-labelledby="limits-title" hidden>
+      <div class="panel-heading">
+        <h2 id="limits-title">Wi-Fi profiles</h2>
+        <button type="button" id="lock" class="secondary">Lock</button>
+      </div>
+      <p id="empty" class="muted" hidden>No Wi-Fi profiles are available.</p>
+      <fieldset id="settings" aria-labelledby="limits-title" hidden>
+        <table aria-labelledby="limits-title">
+          <thead>
+            <tr>
+              <th scope="col">Wireless network</th>
+              <th scope="col">Status</th>
+              <th scope="col">Download (kbps)</th>
+              <th scope="col">Upload (kbps)</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="profiles"></tbody>
+        </table>
+      </fieldset>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+</div>
 <script>
 'use strict';
 
 const api = '/cgi-bin/mr90x-speed';
-const keyInput = document.getElementById('key');
-const status = document.getElementById('status');
-const profiles = document.getElementById('profiles');
+const access = find('section', 'access');
+const unlockForm = find('form', 'unlock');
+const unlockButton = find('button', 'unlock-button');
+const keyInput = find('input', 'key');
+const limits = find('section', 'limits');
+const lockButton = find('button', 'lock');
+const settings = find('fieldset', 'settings');
+const empty = find('p', 'empty');
+const notice = find('p', 'status');
+const profiles = find('tbody', 'profiles');
+const bands = new Map([['2g', '2.4 GHz'], ['5g', '5 GHz'], ['6g', '6 GHz']]);
 let accessKey = '';
 
-function make(tag, text, className) {
+/**
+ * @template {keyof HTMLElementTagNameMap} Tag
+ * @param {Tag} tag
+ * @param {string} id
+ */
+function find(tag, id) {
+  const element = document.querySelector(tag + '#' + id);
+  if (!element) throw new Error('Missing page element: ' + id);
+  return /** @type {HTMLElementTagNameMap[Tag]} */ (element);
+}
+
+/**
+ * @typedef {{id: string, ssid: string, band: string, active: boolean,
+ *   download: number | null, upload: number | null}} Profile
+ * @typedef {Pick<Profile, 'id' | 'download' | 'upload'>} Update
+ */
+
+/**
+ * @template {keyof HTMLElementTagNameMap} Tag
+ * @param {Tag} tag
+ */
+function make(tag, text = '', className = '') {
   const element = document.createElement(tag);
-  if (text) element.textContent = text;
-  if (className) element.className = className;
+  element.textContent = text;
+  element.className = className;
   return element;
 }
 
+/** @param {string} message */
 function report(message, error = false) {
-  status.textContent = message;
-  status.className = error ? 'error' : '';
+  notice.textContent = message;
+  notice.classList.toggle('error', error);
 }
 
+/** @param {unknown} error */
+function reportError(error) {
+  report(error instanceof Error ? error.message : 'Router request failed.', true);
+}
+
+/**
+ * @param {Update} [update]
+ * @returns {Promise<Profile[]>}
+ */
 async function request(update) {
-  const headers = { Authorization: 'Bearer ' + accessKey };
+  const headers = new Headers({ Authorization: 'Bearer ' + accessKey });
+  /** @type {RequestInit} */
   const options = { headers, cache: 'no-store' };
-  if (update) {
-    headers['Content-Type'] = 'application/json';
-    options.method = 'POST';
-    options.body = JSON.stringify(update);
-  }
-  const response = await fetch(api, options);
+  if (update) headers.set('Content-Type', 'application/json');
+  const response = await fetch(api, update ? {
+    ...options, method: 'POST', body: JSON.stringify(update)
+  } : options);
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || 'Router request failed.');
   return result.profiles;
 }
 
-function rateField(title, value) {
-  const label = make('label', title);
+/**
+ * @param {string} title
+ * @param {number | null} value
+ * @param {string} name
+ * @param {string} formId
+ */
+function rateField(title, value, name, formId) {
+  const cell = make('td', '', 'rate');
+  const label = make('span', title + ' (kbps)', 'rate-label');
+  label.setAttribute('aria-hidden', 'true');
   const input = make('input');
   input.type = 'number';
   input.min = '1';
@@ -77,66 +295,111 @@ function rateField(title, value) {
   input.step = '1';
   input.required = true;
   input.placeholder = 'Unlimited';
-  input.value = value ?? '';
-  label.append(input);
-  return { label, input };
+  input.value = value === null ? '' : String(value);
+  input.setAttribute('aria-label', title + ' in kbps for ' + name);
+  input.setAttribute('form', formId);
+  cell.append(label, input);
+  return { cell, input };
 }
 
-function profileRow(profile) {
-  const row = make('form', '', 'profile');
-  const name = make('div', '', 'name');
-  name.append(make('b', profile.ssid || profile.id),
-              make('small', (profile.band === '2g' ? '2.4 GHz' : '5 GHz') +
-                (profile.active ? ' · Active' : ' · Offline')));
-  const download = rateField('Download (kbps)', profile.download);
-  const upload = rateField('Upload (kbps)', profile.upload);
-  const actions = make('div', '', 'actions');
-  const save = make('button', 'Save');
-  const remove = make('button', 'Unlimited', 'secondary');
-  remove.type = 'button';
-  remove.disabled = profile.download === null;
-  actions.append(save, remove);
-  row.append(name, download.label, upload.label, actions);
-
-  async function update(downloadRate, uploadRate) {
-    save.disabled = remove.disabled = true;
-    try {
-      render(await request({ id: profile.id, download: downloadRate, upload: uploadRate }));
-      report('Saved. Live limits update within five seconds.');
-    } catch (error) {
-      report(error.message, true);
-    } finally {
-      save.disabled = false;
-      remove.disabled = profile.download === null;
+/**
+ * @param {HTMLTableRowElement} row
+ * @param {number} index
+ * @param {Update} update
+ */
+async function saveLimits(row, index, update) {
+  /** @type {HTMLButtonElement | null} */
+  let focusTarget = row.querySelector('button');
+  settings.disabled = lockButton.disabled = true;
+  report('Saving limits…');
+  try {
+    const rows = await request(update);
+    const saved = rows.find(profile => profile.id === update.id);
+    if (saved) {
+      const savedRow = profileRow(saved, index);
+      row.replaceWith(savedRow);
+      focusTarget = savedRow.querySelector('button');
+    } else {
+      render(rows);
+      focusTarget = lockButton;
     }
+    report('Saved. Live limits update within five seconds.');
+  } catch (error) {
+    reportError(error);
+  } finally {
+    settings.disabled = lockButton.disabled = false;
+    focusTarget?.focus();
   }
+}
 
-  row.addEventListener('submit', event => {
+/** @param {Profile} profile @param {number} index */
+function profileRow(profile, index) {
+  const row = make('tr');
+  const ssid = profile.ssid || profile.id;
+  const band = bands.get(profile.band) || profile.band;
+  const name = make('th', ssid);
+  name.scope = 'row';
+  name.append(make('span', band, 'band'));
+  const state = make('td', '', 'status-cell');
+  state.append(make('span', profile.active ? 'Active' : 'Offline', profile.active ? 'state active' : 'state'));
+
+  const form = make('form');
+  form.id = 'limit-' + index;
+  const download = rateField('Download', profile.download, ssid + ' ' + band, form.id);
+  const upload = rateField('Upload', profile.upload, ssid + ' ' + band, form.id);
+  const save = make('button', 'Save');
+  save.type = 'submit';
+  const unlimited = make('button', 'Unlimited', 'secondary');
+  unlimited.type = 'button';
+  unlimited.disabled = profile.download === null;
+  form.append(save, unlimited);
+  const actions = make('td', '', 'actions');
+  actions.append(form);
+
+  form.addEventListener('submit', event => {
     event.preventDefault();
-    update(download.input.valueAsNumber, upload.input.valueAsNumber);
+    saveLimits(row, index, { id: profile.id, download: download.input.valueAsNumber, upload: upload.input.valueAsNumber });
   });
-  remove.addEventListener('click', () => update(null, null));
+  unlimited.addEventListener('click', () => saveLimits(row, index, { id: profile.id, download: null, upload: null }));
+  row.append(name, state, download.cell, upload.cell, actions);
   return row;
 }
 
+/** @param {Profile[]} rows */
 function render(rows) {
   profiles.replaceChildren(...rows.map(profileRow));
-  if (!rows.length) report('No Wi-Fi profiles are available.');
+  settings.hidden = rows.length === 0;
+  empty.hidden = !settings.hidden;
 }
 
-document.getElementById('unlock').addEventListener('submit', async event => {
+unlockForm.addEventListener('submit', async event => {
   event.preventDefault();
-  profiles.replaceChildren();
+  unlockButton.disabled = keyInput.disabled = true;
   accessKey = keyInput.value.trim();
+  report('Loading limits…');
   try {
-    const rows = await request();
-    report('');
-    render(rows);
+    render(await request());
     keyInput.value = '';
+    access.hidden = true;
+    limits.hidden = false;
+    lockButton.focus();
+    report('');
   } catch (error) {
     accessKey = '';
-    report(error.message, true);
+    reportError(error);
+  } finally {
+    unlockButton.disabled = keyInput.disabled = false;
+    if (!access.hidden) keyInput.focus();
   }
+});
+
+lockButton.addEventListener('click', () => {
+  accessKey = '';
+  profiles.replaceChildren();
+  limits.hidden = true;
+  access.hidden = false;
+  report('');
+  keyInput.focus();
 });
 </script>
 </body>
