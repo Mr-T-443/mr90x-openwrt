@@ -1,4 +1,4 @@
-ap_iot 8 4
+ap_iot 8.192 8.192
 ap_nonet 24 8
 ap_home 24 8
 ap_guest 8 1
