@@ -20,8 +20,8 @@ authorize() {
 	local key="" header="${HTTP_AUTHORIZATION:-}" expected="" actual=""
 	[ -s "$key_file" ] || fail '503 Service Unavailable' '{"error":"Management key has not been installed."}'
 	case "$header" in 'Bearer '*) key=${header#Bearer } ;; esac
-	case "$key" in ''|*[!a-f0-9]*) fail '401 Unauthorized' '{"error":"Enter the management key."}' ;; esac
-	[ "${#key}" -eq 64 ] || fail '401 Unauthorized' '{"error":"Enter the management key."}'
+	case "$key" in ''|*[![:graph:]]*) fail '401 Unauthorized' '{"error":"Enter the management key."}' ;; esac
+	[ "${#key}" -ge 8 ] && [ "${#key}" -le 128 ] || fail '401 Unauthorized' '{"error":"Enter the management key."}'
 	read -r expected < "$key_file"
 	actual=$(printf '%s' "$key" | sha256sum)
 	[ "${actual%% *}" = "$expected" ] || fail '401 Unauthorized' '{"error":"The management key is incorrect."}'

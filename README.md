@@ -33,4 +33,4 @@ The BusyBox NTP client uses the upstream router, Google, and Cloudflare. Cron re
 
 Open `/speed-limits.html` and enter the management key. Each configured access point has its own download and upload settings in kbps. Choose **Unlimited** to remove both caps for that access point. Changes take effect within five seconds.
 
-To enable the page on a fresh router, generate a private 64-character lowercase hex key and install its SHA-256 digest in `/etc/mr90x-speed.sha256` with mode `600`. Compute the digest from the key text without a trailing newline. The editable limits and the key digest are retained by sysupgrade.
+To enable the page on a fresh router, choose an 8–128 character printable key without spaces and install its SHA-256 digest in `/etc/mr90x-speed.sha256` with mode `600`. Compute the digest from the key text without a trailing newline. The editable limits and the key digest are retained by sysupgrade.

@@ -8,7 +8,7 @@ import unittest
 
 
 CGI = Path(__file__).resolve().parents[1] / "files/www/cgi-bin/mr90x-speed"
-KEY = "a" * 64
+KEY = "fixture@123"
 WIFI = {
     "radio0": {
         "config": {"band": "2g"},
